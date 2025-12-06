@@ -1,0 +1,87 @@
+﻿@page "/upload"
+@using InventoryMAUI.Services
+@inject CsvImporter CsvImporter
+@inject AppState AppState
+@inject NavigationManager Navigation
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Cargar Inventario por Lotes</h4>
+        </div>
+        <div class="card-body">
+            <p class="card-text">
+                Sube un archivo CSV con los datos de tus lotes de inventario.
+                <a href="sample_lots.csv" class="text-primary">Descargar plantilla de ejemplo</a>
+            </p>
+
+            <div class="text-center mb-4">
+                <button class="btn btn-primary btn-lg" @onclick="ImportCsv">
+                    <i class="bi bi-file-earmark-arrow-up me-2"></i>Seleccionar CSV
+                </button>
+            </div>
+
+            @if (_isLoading)
+            {
+                <div class="d-flex justify-content-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                </div>
+            }
+
+            @if (_successMessage != null)
+            {
+                <div class="alert alert-success mt-3" role="alert">
+                    <i class="bi bi-check-circle me-2"></i>@_successMessage
+                </div>
+            }
+
+            @if (_errorMessage != null)
+            {
+                <div class="alert alert-danger mt-3" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>@_errorMessage
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool _isLoading;
+    private string? _errorMessage;
+    private string? _successMessage;
+
+    private async Task ImportCsv()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            var records = await CsvImporter.ImportCsvAsync();
+
+            if (records == null || !records.Any())
+            {
+                _errorMessage = "No se encontraron lotes válidos en el archivo. Verifica el formato.";
+                return;
+            }
+
+            AppState.InventoryLots = records;
+            _successMessage = $"¡Éxito! {records.Count} lotes cargados correctamente";
+            
+            // Navegar después de 2 segundos para que el usuario vea el mensaje
+            await Task.Delay(2000);
+            Navigation.NavigateTo("/recommendations");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

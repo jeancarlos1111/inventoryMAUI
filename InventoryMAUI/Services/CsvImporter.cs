@@ -1,0 +1,117 @@
+﻿using CsvHelper;
+using CsvHelper.Configuration;
+using System.Globalization;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+
+namespace InventoryMAUI.Services
+{
+    internal partial class CsvImporter
+    {
+        public async Task<List<InventoryLot>> ImportCsvAsync()
+        {
+            try
+            {
+                var options = new PickOptions
+                {
+                    PickerTitle = "Seleccione archivo de inventario",
+                    FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
+                {
+                    { DevicePlatform.Android, new[] { "text/csv", "application/vnd.ms-excel" } },
+                    { DevicePlatform.iOS, new[] { "public.comma-separated-values-text", "public.csv" } },
+                    { DevicePlatform.WinUI, new[] { ".csv" } }
+                })
+                };
+
+                var result = await FilePicker.Default.PickAsync(options);
+                if (result == null) return null;
+
+                using var stream = await result.OpenReadAsync();
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+
+                // Usar InvariantCulture para formato ISO (yyyy-MM-dd) que solicita el usuario
+                var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+                {
+                    HasHeaderRecord = true,
+                    Delimiter = ",",
+                    MissingFieldFound = null // Ignorar campos faltantes
+                };
+
+                using var csv = new CsvReader(reader, config);
+                csv.Context.RegisterClassMap<LotMap>();
+
+                var records = new List<InventoryLot>();
+                await foreach (var record in csv.GetRecordsAsync<InventoryLot>())
+                {
+                    // Validación básica
+                    if (record.Stock <= 0) continue;
+                    // NOTA: No filtramos por fecha de vencimiento aquí para permitir detectar vencidos.
+
+                    // Calcular días sin vender si no hay fecha
+                    if (!record.LastSaleDate.HasValue && record.SalesLast30Days == 0)
+                    {
+                        record.LastSaleDate = record.EntryDate.AddDays(-1); // Nunca se vendió
+                    }
+
+                    records.Add(record);
+                }
+
+                return records;
+            }
+            catch (Exception ex)
+            {
+                // Lanzar la excepción para que sea manejada por el componente
+                throw new Exception($"No se pudo cargar el CSV: {ex.Message}", ex);
+            }
+        }
+
+        private class LotMap : ClassMap<InventoryLot>
+        {
+            public LotMap()
+            {
+                Map(m => m.LotID).Name("LotID", "LoteID", "Lote");
+                Map(m => m.ProductID).Name("ProductID", "ProductoID", "IDProducto");
+                Map(m => m.ProductName).Name("ProductName", "NombreProducto", "Producto");
+                Map(m => m.Brand).Name("Brand", "Marca");
+                Map(m => m.Category).Name("Category", "Categoría", "Categoria");
+                Map(m => m.Stock).Name("Stock", "Cantidad", "Unidades");
+                
+                // Usamos InvariantCulture (establecido en config) que soporta yyyy-MM-dd por defecto.
+                // Quitamos el Format explícito para evitar problemas con valores vacíos o nulos en el CSV.
+                Map(m => m.ExpirationDate).Name("ExpirationDate", "FechaVencimiento", "Vencimiento");
+                Map(m => m.EntryDate).Name("EntryDate", "FechaIngreso", "Ingreso");
+                Map(m => m.LastSaleDate).Name("LastSaleDate", "UltimaVenta", "FechaUltimaVenta");
+
+                Map(m => m.SalesLast30Days).Name("SalesLast30Days", "Ventas30Dias", "VentasUltimos30Dias");
+                Map(m => m.PurchasePrice).Name("PurchasePrice", "PrecioCompra", "Costo");
+                Map(m => m.SellingPrice).Name("SellingPrice", "SellingPrice", "PrecioVenta", "Venta");
+            }
+        }
+    }
+
+    public class InventoryLot
+    {
+        public string LotID { get; set; } = string.Empty;
+        public string ProductID { get; set; } = string.Empty;
+        public string ProductName { get; set; } = string.Empty;
+        public string Brand { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public int Stock { get; set; }
+        public DateTime ExpirationDate { get; set; }
+        public DateTime EntryDate { get; set; }
+        public DateTime? LastSaleDate { get; set; }
+        public int SalesLast30Days { get; set; }
+        public float PurchasePrice { get; set; }
+        public float SellingPrice { get; set; }
+
+        [JsonIgnore]
+        public float DaysInInventory => (DateTime.Today - EntryDate).Days;
+
+        [JsonIgnore]
+        public float DaysUntilExpiration => (ExpirationDate - DateTime.Today).Days;
+
+        [JsonIgnore]
+        public float FinancialRisk => Stock * PurchasePrice;
+    }
+}

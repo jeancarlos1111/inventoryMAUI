@@ -1,0 +1,77 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\obj\\Debug\\net9.0-android\\scopedcss\\bundle\\InventoryMAUI.styles.css",
+      "PackagePath": "staticwebassets\\InventoryMAUI.styles.css"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\css\\app.css",
+      "PackagePath": "staticwebassets\\css\\app.css"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\css\\bootstrap-icons.css",
+      "PackagePath": "staticwebassets\\css\\bootstrap-icons.css"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\css\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\css\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\css\\fonts\\bootstrap-icons.woff",
+      "PackagePath": "staticwebassets\\css\\fonts\\bootstrap-icons.woff"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\css\\fonts\\bootstrap-icons.woff2",
+      "PackagePath": "staticwebassets\\css\\fonts\\bootstrap-icons.woff2"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\index.html",
+      "PackagePath": "staticwebassets\\index.html"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\js\\bootstrap.min.js",
+      "PackagePath": "staticwebassets\\js\\bootstrap.min.js"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\js\\bootstrap.min.js.map",
+      "PackagePath": "staticwebassets\\js\\bootstrap.min.js.map"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\js\\jspdf.plugin.autotable.min.js",
+      "PackagePath": "staticwebassets\\js\\jspdf.plugin.autotable.min.js"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\js\\jspdf.umd.min.js",
+      "PackagePath": "staticwebassets\\js\\jspdf.umd.min.js"
+    },
+    {
+      "Id": "C:\\Users\\User\\source\\repos\\InventoryMAUI\\InventoryMAUI\\wwwroot\\sample_lots.csv",
+      "PackagePath": "staticwebassets\\sample_lots.csv"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.InventoryMAUI.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.InventoryMAUI.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.build.InventoryMAUI.props",
+      "PackagePath": "build\\InventoryMAUI.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.buildMultiTargeting.InventoryMAUI.props",
+      "PackagePath": "buildMultiTargeting\\InventoryMAUI.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.buildTransitive.InventoryMAUI.props",
+      "PackagePath": "buildTransitive\\InventoryMAUI.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

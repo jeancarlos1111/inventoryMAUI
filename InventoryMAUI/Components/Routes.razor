@@ -1,0 +1,35 @@
+﻿<ErrorBoundary>
+    <ChildContent>
+        <Router AppAssembly="@typeof(MauiProgram).Assembly">
+            <Found Context="routeData">
+                <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
+                <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+            </Found>
+            <NotFound>
+                <PageTitle>No encontrado</PageTitle>
+                <LayoutView Layout="@typeof(Layout.MainLayout)">
+                    <div class="container mt-5 text-center">
+                        <h1 class="display-1">404</h1>
+                        <p class="lead">Página no encontrada</p>
+                        <a href="/" class="btn btn-primary">Volver al inicio</a>
+                    </div>
+                </LayoutView>
+            </NotFound>
+        </Router>
+    </ChildContent>
+    <ErrorContent Context="error">
+        <div style="padding: 20px; background: #fff3cd; border: 2px solid #ffc107; margin: 20px; border-radius: 8px;">
+            <h2 style="color: #856404;">💥 Error detectado</h2>
+            <div style="background: white; padding: 15px; border-radius: 4px; margin: 10px 0; font-family: monospace; font-size: 14px; max-height: 400px; overflow-y: auto;">
+                <strong>Mensaje:</strong><br>
+                @error.Message
+                <br><br>
+                <strong>Stack Trace:</strong><br>
+                @error.StackTrace
+            </div>
+            <button @onclick="() => { /* Recargar */ }" style="background: #ffc107; color: #000; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                Intentar recargar
+            </button>
+        </div>
+    </ErrorContent>
+</ErrorBoundary>
