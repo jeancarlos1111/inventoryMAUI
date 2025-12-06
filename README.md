@@ -30,12 +30,12 @@ graph TD
     
     subgraph Machine Learning
     MLEngine -->|Entrena/Predice| Model[Modelo LightGBM]
-    Model -.->|Entrada| Features[Datos: Días, Rotación, Riesgo]
+    Model -.->|Entrada| Features["Datos: Días, Rotación, Riesgo"]
     Model -.->|Salida| Prediction[Score de Urgencia]
     end
 
     subgraph External Libs
-    UI -->|Genera PDF| JSPDF[jsPDF (JavaScript)]
+    UI -->|Genera PDF| JSPDF["jsPDF (JavaScript)"]
     Services -->|IO Archivos| LocalDB[FileSystem / CSV]
     end
 ```
