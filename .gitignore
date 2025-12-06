@@ -1,0 +1,80 @@
+## Dictionary for Visual Studio
+.vs/
+.vscode/
+
+## Build results
+[Bb]in/
+[Oo]bj/
+artifacts/
+
+## User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## User-specific files (MonoDevelop/Xamarin Studio)
+*.userprefs
+
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleasePublic/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Visual Studio Class diagram
+*_i.c
+*_i.h
+*.idb
+*.ilk
+*.pch
+*.pdb
+*.ipch
+*.aps
+*.ncb
+*.vfproj
+*.vmx
+*.vmsd
+*.svn
+
+## Windows image file caches
+Thumbs.db
+ehthumbs.db
+
+## Folder config file
+Desktop.ini
+
+## Recycle Bin used on file shares
+$RECYCLE.BIN/
+
+## Mac specific
+.DS_Store
+
+## .NET Core
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## ASP.NET Core
+**/appsettings.Development.json
+**/appsettings.local.json
+
+## Visual Studio Code
+.vscode/
+
+## Rider
+.idea/
+*.sln.iml
+
+## Generated files
+inventory_model.zip
