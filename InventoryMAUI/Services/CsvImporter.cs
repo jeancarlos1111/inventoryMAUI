@@ -1,4 +1,4 @@
-﻿using CsvHelper;
+using CsvHelper;
 using CsvHelper.Configuration;
 using System.Globalization;
 using System.Text;
@@ -9,7 +9,7 @@ namespace InventoryMAUI.Services
 {
     internal partial class CsvImporter
     {
-        public async Task<List<InventoryLot>> ImportCsvAsync()
+        public async Task<List<InventoryLot>?> ImportCsvAsync()
         {
             try
             {

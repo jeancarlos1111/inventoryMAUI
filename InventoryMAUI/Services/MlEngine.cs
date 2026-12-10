@@ -1,4 +1,4 @@
-﻿using Microsoft.ML;
+using Microsoft.ML;
 using Microsoft.ML.Data;
 using Microsoft.ML.Trainers.LightGbm;
 using System.IO;
@@ -10,7 +10,7 @@ namespace InventoryMAUI.Services
 {
     public class MlEngine
     {
-        private ITransformer _model;
+        private ITransformer? _model;
         private readonly MLContext _mlContext = new MLContext(seed: 1);
         private readonly string _modelPath = Path.Combine(FileSystem.AppDataDirectory, "inventory_model.zip");
         private const string HashKey = "InventoryDataHash";
