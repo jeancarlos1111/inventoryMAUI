@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@using Microsoft.Maui.ApplicationModel
 
 <div class="page">
     <div class="sidebar">
@@ -7,7 +8,7 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            <a href="javascript:void(0)" @onclick="ShowModal">Acerca</a>
         </div>
 
         <article class="content px-4">
@@ -15,3 +16,56 @@
         </article>
     </main>
 </div>
+
+@if (isModalVisible)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Acerca de la Aplicación</h5>
+                    <button type="button" class="btn-close" @onclick="HideModal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <h4 class="text-primary mb-3">@appName</h4>
+                    <p class="mb-1"><strong>Versión:</strong> @version</p>
+                    <p class="text-muted small">© @DateTime.Now.Year @appName</p>
+                    <p class="mb-1"><strong>Desarrollado:</strong> @develope</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideModal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool isModalVisible = false;
+    private string appName = "InventoryMAUI";
+    private string version = "1.0.0";
+    private string develope = "Jean Zamora 📧 jeancarloscuatro1@gmail.com";
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            appName = AppInfo.Current.Name;
+            version = AppInfo.Current.VersionString;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error getting app info: {ex.Message}");
+        }
+    }
+
+    private void ShowModal()
+    {
+        isModalVisible = true;
+    }
+
+    private void HideModal()
+    {
+        isModalVisible = false;
+    }
+}

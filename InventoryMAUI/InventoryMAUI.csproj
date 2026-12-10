@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
-        <TargetFrameworks>net9.0-android;net9.0-ios;net9.0-maccatalyst</TargetFrameworks>
+        <!-- <TargetFrameworks>net9.0-android;net9.0-ios;net9.0-maccatalyst</TargetFrameworks> -->
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
         <!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
         <!-- <TargetFrameworks>$(TargetFrameworks);net9.0-tizen</TargetFrameworks> -->
@@ -12,6 +12,8 @@
             The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
             either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
         <!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+        <!-- Ensure Microsoft.ML builds against a supported architecture (x64) for Mac Catalyst -->
+        
 
         <OutputType>Exe</OutputType>
         <RootNamespace>InventoryMAUI</RootNamespace>
@@ -20,6 +22,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <EnableDefaultCssItems>false</EnableDefaultCssItems>
         <Nullable>enable</Nullable>
+        <!-- Fix for BrotliCompress error: DOTNET_HOST_PATH is not set -->
+        <BrotliCompressionEnabled>false</BrotliCompressionEnabled>
 
         <!-- Display name -->
         <ApplicationTitle>InventoryMAUI</ApplicationTitle>
@@ -67,7 +71,7 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
         <PackageReference Include="Microsoft.ML" Version="5.0.0" />
         <PackageReference Include="Microsoft.ML.LightGbm" Version="5.0.0" />
-        <PackageReference Include="PDFsharp" Version="6.2.3" />
+        <PackageReference Include="PDFsharp" Version="6.1.1" />
     </ItemGroup>
 
 </Project>

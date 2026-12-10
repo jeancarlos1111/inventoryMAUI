@@ -33,7 +33,7 @@
         <div class="alert alert-info text-center">
             <i class="bi bi-info-circle fs-1 mb-3"></i>
             <p>No hay datos de inventario cargados. Por favor, sube un archivo CSV primero.</p>
-            <button class="btn btn-primary mt-2" @onclick="@(() => Navigation.NavigateTo("/upload"))">
+            <button class="btn btn-primary mt-2" @onclick="@(() => Navigation!.NavigateTo("/upload"))">
                 <i class="bi bi-upload me-1"></i>Subir CSV
             </button>
         </div>
@@ -164,7 +164,7 @@
             <button class="btn btn-secondary me-2" @onclick="ExportToPdf">
                 <i class="bi bi-file-pdf me-1"></i>Exportar a PDF
             </button>
-            <button class="btn btn-outline-primary" @onclick="@(() => Navigation.NavigateTo("/upload"))">
+            <button class="btn btn-outline-primary" @onclick="@(() => Navigation!.NavigateTo("/upload"))">
                 <i class="bi bi-upload me-1"></i>Cargar Nuevo CSV
             </button>
             <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#miModalBootstrap">
@@ -209,7 +209,7 @@
     {
         if (AppState.InventoryLots.Count == 0)
         {
-            Navigation.NavigateTo("/upload");
+            Navigation!.NavigateTo("/upload");
             return;
         }
 
@@ -229,8 +229,16 @@
 
         try
         {
-            await RecommendationService.GenerateRecommendationsAsync();
-            _successMessage = "Recomendaciones generadas correctamente";
+            var result = await RecommendationService.GenerateRecommendationsAsync();
+            
+            if (result == MlEngine.TrainingResult.SkippedNoChanges)
+            {
+                _successMessage = "Datos sin cambios. Usando recomendaciones existentes (Caché inteligente).";
+            }
+            else
+            {
+                _successMessage = "Modelo actualizado exitosamente con nuevos datos.";
+            }
         }
         catch (Exception ex)
         {

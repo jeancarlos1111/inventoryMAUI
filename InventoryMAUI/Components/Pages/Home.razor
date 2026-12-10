@@ -1,5 +1,127 @@
 ﻿@page "/"
 
-<h1>Hello, world!</h1>
+<div class="container mt-4">
+    <!-- Hero Section -->
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold text-primary">📦 InventoryMAUI</h1>
+        <h2 class="h4 text-muted">Sistema Inteligente de Gestión de Inventario</h2>
+        <p class="lead mt-3">
+            InventoryMAUI es una aplicación multiplataforma de última generación diseñada para optimizar la gestión de inventarios en entornos minoristas y comerciales.
+            Desarrollada con <strong>.NET MAUI</strong> y <strong>Blazor Hybrid</strong>, combina la potencia de las aplicaciones nativas con la flexibilidad de las tecnologías web.
+        </p>
+        <p>
+            Lo que hace única a esta aplicación es su <strong>Motor de Inteligencia Artificial (ML.NET)</strong> integrado, el cual analiza el comportamiento de los productos para prevenir pérdidas y maximizar ganancias.
+        </p>
+    </div>
 
-Welcome to your new app.
+    <!-- Features Section -->
+    <div class="mb-5">
+        <h3 class="border-bottom pb-2 mb-4">🚀 Características Principales</h3>
+        <div class="row g-4">
+            <!-- Feature 1 -->
+            <div class="col-md-6 col-lg-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">🧠 Motor de Recomendaciones con IA</h5>
+                        <p class="card-text">
+                            La aplicación no solo rastrea el stock, sino que lo "entiende". Utiliza un modelo de Machine Learning (LightGBM) para predecir la "Urgencia" de cada lote de productos basándose en:
+                        </p>
+                        <ul>
+                            <li><strong>Riesgo de Vencimiento:</strong> Detección temprana.</li>
+                            <li><strong>Velocidad de Rotación:</strong> Análisis de ventas.</li>
+                            <li><strong>Estancamiento:</strong> Identificación de productos "dormidos".</li>
+                            <li><strong>Riesgo Financiero:</strong> Evaluación del capital.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+             <!-- Feature 2 -->
+            <div class="col-md-6 col-lg-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">💡 Sugerencias de Acción Automatizadas</h5>
+                        <p class="card-text">
+                            El sistema sugiere automáticamente acciones estratégicas como:
+                        </p>
+                        <ul class="list-unstyled">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Ofrecer 2x1 HOY</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Aplicar 20% descuento</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Mover a área visible + degustación</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Ofrecer en combo</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <!-- Feature 3 -->
+            <div class="col-md-6 col-lg-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-info">📊 Reportes y Exportación PDF</h5>
+                        <p class="card-text">
+                            Genera reportes detallados y profesionales directamente desde la aplicación. Gracias a la integración con <strong>jsPDF</strong>, puedes exportar las recomendaciones y tablas de inventario.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <!-- Feature 4 -->
+            <div class="col-md-6 col-lg-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">📂 Carga de Datos Flexible</h5>
+                        <p class="card-text">
+                            Interfaz intuitiva para la carga masiva de inventarios mediante archivos CSV, facilitando la integración con sistemas ERP existentes o bases de datos manuales.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Benefits Section -->
+    <div class="mb-5">
+        <h3 class="border-bottom pb-2 mb-4">🌟 Beneficios para el Negocio</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Beneficio</th>
+                        <th>Descripción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-bold">📉 Reducción de Mermas</td>
+                        <td>Alerta proactivamente sobre productos próximos a vencer para venderlos antes de que sea tarde.</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">💰 Mejora del Flujo de Caja</td>
+                        <td>Identifica stock inmovilizado y sugiere estrategias para convertirlo en efectivo rápidamente.</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">⚡ Toma de Decisiones Rápida</td>
+                        <td>Transforma filas de datos complejos en acciones claras y ejecutables en segundos.</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">📱 Acceso Multiplataforma</td>
+                        <td>Funciona fluidamente en Windows, Android, iOS y Mac.</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">🔒 Privacidad y Seguridad</td>
+                        <td>El modelo de IA se ejecuta <strong>localmente</strong> (Edge Computing).</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tech Stack Section -->
+    <div class="mb-4">
+        <h3 class="border-bottom pb-2 mb-4">🛠 Tecnologías Utilizadas</h3>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-primary fs-6">.NET MAUI & Blazor Hybrid</span>
+            <span class="badge bg-secondary fs-6">ML.NET</span>
+            <span class="badge bg-dark fs-6">MudBlazor / Bootstrap</span>
+            <span class="badge bg-info text-dark fs-6">PDFsharp & jsPDF</span>
+        </div>
+    </div>
+</div>

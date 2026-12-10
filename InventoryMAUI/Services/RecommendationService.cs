@@ -17,16 +17,18 @@ namespace InventoryMAUI.Services
             _appState = appState;
         }
 
-        public async Task GenerateRecommendationsAsync()
+        public async Task<MlEngine.TrainingResult> GenerateRecommendationsAsync()
         {
             if (!_appState.InventoryLots.Any())
                 throw new Exception("No hay datos de inventario cargados");
+
+            var result = MlEngine.TrainingResult.Failed;
 
             // Ejecutar directamente en lugar de Task.Run para depuración y evitar problemas de threading
             // con AppState o contextos.
             try
             {
-                _mlEngine.TrainModel(_appState.InventoryLots);
+                result = _mlEngine.TrainModel(_appState.InventoryLots);
             }
             catch (Exception ex)
             {
@@ -34,6 +36,7 @@ namespace InventoryMAUI.Services
             }
             
             _appState.Recommendations = _mlEngine.GetRecommendations(_appState.InventoryLots);
+            return result;
         }
 
     }

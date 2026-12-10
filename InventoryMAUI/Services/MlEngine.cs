@@ -13,6 +13,15 @@ namespace InventoryMAUI.Services
         private ITransformer _model;
         private readonly MLContext _mlContext = new MLContext(seed: 1);
         private readonly string _modelPath = Path.Combine(FileSystem.AppDataDirectory, "inventory_model.zip");
+        private const string HashKey = "InventoryDataHash";
+        private const string TrainingDateKey = "LastTrainingDate";
+
+        public enum TrainingResult
+        {
+            Trained,
+            SkippedNoChanges,
+            Failed
+        }
 
         // Reemplaza la tupla anónima por una clase de referencia para los datos de entrenamiento
         private class TrainingData
@@ -26,10 +35,25 @@ namespace InventoryMAUI.Services
             public string BrandCategory { get; set; } = string.Empty;
         }
 
-        public void TrainModel(List<InventoryLot> lots)
+        public TrainingResult TrainModel(List<InventoryLot> lots)
         {
             try
             {
+                // 1. Calcular Hash de los datos actuales
+                string currentHash = ComputeDataHash(lots);
+                string storedHash = Preferences.Get(HashKey, string.Empty);
+                DateTime lastTraining = Preferences.Get(TrainingDateKey, DateTime.MinValue);
+
+                // 2. Verificar si debemos saltar el entrenamiento
+                // Si los datos son idénticos Y ya entrenamos hoy (los features de tiempo no han cambiado significativamente)
+                bool isSameData = currentHash == storedHash;
+                bool isSameDay = lastTraining.Date == DateTime.Today;
+
+                if (isSameData && isSameDay && File.Exists(_modelPath))
+                {
+                    Console.WriteLine("[MlEngine] Datos idénticos y fecha actual. Usando caché.");
+                    return TrainingResult.SkippedNoChanges;
+                }
                 // Preparar datos de entrenamiento usando la clase TrainingData
                 var trainingData = lots.Select(lot => new TrainingData
                 {
@@ -72,7 +96,14 @@ namespace InventoryMAUI.Services
 
                 // Guardar modelo
                 _mlContext.Model.Save(_model, dataView.Schema, _modelPath);
+
+                // 3. Actualizar Caché solo si fue exitoso
+                Preferences.Set(HashKey, currentHash);
+                Preferences.Set(TrainingDateKey, DateTime.Today);
+
+                return TrainingResult.Trained;
             }
+
             catch (Exception ex)
             {
 #if IOS
@@ -85,6 +116,28 @@ namespace InventoryMAUI.Services
                 Console.WriteLine($"[MlEngine] Error entrenando modelo (posiblemente pocos datos): {ex.Message}");
                 // No hacemos throw; simplemente no se guarda un nuevo modelo y se usará fallback.
 #endif
+                return TrainingResult.Failed;
+            }
+        }
+
+        private string ComputeDataHash(List<InventoryLot> lots)
+        {
+            if (lots == null || !lots.Any()) return string.Empty;
+
+            // Ordenamos para asegurar consistencia (aunque vengan en distinto orden, si es el mismo set, debe dar igual hash)
+            // Usamos una combinación de LotID y Stock, que son los valores que disparan cambios operativos
+            var sb = new System.Text.StringBuilder();
+            foreach (var lot in lots.OrderBy(l => l.LotID))
+            {
+                sb.Append($"{lot.LotID}:{lot.Stock}|");
+            }
+            
+            // Retornar un hash simple de la cadena acumulada
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+            {
+                byte[] inputBytes = System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+                byte[] hashBytes = md5.ComputeHash(inputBytes);
+                return Convert.ToHexString(hashBytes);
             }
         }
 

@@ -1,7 +1,7 @@
 ﻿using InventoryMAUI.Services;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.LifecycleEvents;
-using Microsoft.ML;
+//using Microsoft.Maui.LifecycleEvents;
+//using Microsoft.ML;
 
 namespace InventoryMAUI
 {

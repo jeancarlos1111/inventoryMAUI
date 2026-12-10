@@ -104,3 +104,27 @@ Haz clic en el botón "Exportar PDF" para obtener un documento formateado listo 
 -   Visual Studio 2022 (v17.8+).
 -   Workload de ".NET Multi-platform App UI development".
 -   .NET 8.0 SDK o superior.
+
+## 📦 Generar Ejecutable Windows (Portable)
+
+Para crear un archivo único `.exe` que no requiera instalación:
+
+### Opción Rápida (Recomendada)
+Simplemente ejecuta el archivo incluido en la raíz del proyecto:
+```cmd
+build-single-file.bat
+```
+El ejecutable aparecerá en: `bin\Release\net9.0-windows10.0.19041.0\win10-x64\publish\`
+
+### Opción Manual (CLI)
+Si prefieres hacerlo manualmente, ejecuta estos dos comandos en orden:
+
+1. **Restaurar:**
+```powershell
+dotnet restore -r win10-x64 -p:TargetFramework=net9.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
+```
+
+2. **Publicar:**
+```powershell
+dotnet publish -f net9.0-windows10.0.19041.0 -r win10-x64 -c Release -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true --no-restore --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
