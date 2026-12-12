@@ -1,60 +1,191 @@
-﻿@page "/upload"
+@page "/upload"
 @using InventoryMAUI.Services
 @inject CsvImporter CsvImporter
 @inject AppState AppState
 @inject NavigationManager Navigation
 
-<div class="container mt-4">
-    <div class="card">
-        <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">Cargar Inventario por Lotes</h4>
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Cargar Inventario</h1>
+            <p class="page-subtitle">Importa un archivo CSV con tus lotes para actualizar el análisis de rotación.</p>
         </div>
-        <div class="card-body">
-            <p class="card-text">
-                Sube un archivo CSV con los datos de tus lotes de inventario.
-                <a href="sample_lots.csv" class="text-primary">Descargar plantilla de ejemplo</a>
-            </p>
 
-            <div class="text-center mb-4">
-                <button class="btn btn-primary btn-lg" @onclick="ImportCsv">
-                    <i class="bi bi-file-earmark-arrow-up me-2"></i>Seleccionar CSV
+        @if (AppState.InventoryLots.Count > 0)
+        {
+            <div class="page-actions">
+                <button type="button" class="btn btn-ghost" @onclick="@(() => Navigation.NavigateTo("/recommendations"))">
+                    <i class="bi bi-sliders2-vertical"></i>
+                    <span>Ir a recomendaciones</span>
                 </button>
             </div>
+        }
+    </div>
 
-            @if (_isLoading)
-            {
-                <div class="d-flex justify-content-center">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Cargando...</span>
+    @if (AppState.InventoryLots.Count > 0 && string.IsNullOrEmpty(_successMessage))
+    {
+        <div class="notice-banner is-info">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-database-check"></i>
+                <span>
+                    Inventario actual: <strong>@(AppState.LoadedSourceName ?? "CSV cargado")</strong>
+                    &middot; <span class="tabular-nums">@AppState.InventoryLots.Count</span> lotes
+                    (<span class="tabular-nums">@AppState.InventoryLots.Sum(l => l.Stock).ToString("N0")</span> unidades).
+                    Cargar un nuevo archivo reemplazará estos datos.
+                </span>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_successMessage))
+    {
+        <div class="notice-banner is-success" role="alert">
+            <span><i class="bi bi-check-circle me-2"></i>@_successMessage</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="notice-banner is-danger" role="alert">
+            <span><i class="bi bi-exclamation-triangle me-2"></i>@_errorMessage</span>
+            <button type="button" class="btn-close btn-sm" @onclick="() => _errorMessage = null" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="surface-card">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title">Archivo de lotes (.csv)</h2>
+                    <a href="sample_lots.csv" download class="btn btn-ghost btn-sm">
+                        <i class="bi bi-download"></i>
+                        <span>Plantilla CSV</span>
+                    </a>
+                </div>
+                <div class="surface-card-body">
+                    <div class="upload-zone">
+                        <div class="upload-icon-circle">
+                            <i class="bi bi-file-earmark-spreadsheet"></i>
+                        </div>
+
+                        <h3 class="h6 fw-semibold mb-1">Selecciona un archivo CSV desde tu dispositivo</h3>
+                        <p class="text-secondary small mb-4">
+                            Delimitado por comas (<span class="mono">,</span>), codificación UTF-8 y fechas en formato <span class="mono">yyyy-MM-dd</span>.
+                        </p>
+
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button"
+                                    class="btn btn-primary"
+                                    @onclick="ImportCsv"
+                                    disabled="@_isLoading">
+                                @if (_isLoading && !_isLoadingSample)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    <span>Importando...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-folder2-open"></i>
+                                    <span>Seleccionar archivo CSV</span>
+                                }
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-ghost"
+                                    @onclick="ImportSampleCsv"
+                                    disabled="@_isLoading">
+                                @if (_isLoadingSample)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    <span>Cargando ejemplo...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-play-circle"></i>
+                                    <span>Cargar datos de ejemplo</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 d-flex flex-wrap gap-3 text-muted small">
+                        <span><i class="bi bi-check2 me-1 text-success"></i>Se omiten filas con stock &le; 0</span>
+                        <span><i class="bi bi-check2 me-1 text-success"></i>Detecta lotes ya vencidos</span>
+                        <span><i class="bi bi-shield-check me-1 text-success"></i>Procesamiento 100% local</span>
                     </div>
                 </div>
-            }
+            </div>
+        </div>
 
-            @if (_successMessage != null)
-            {
-                <div class="alert alert-success mt-3" role="alert">
-                    <i class="bi bi-check-circle me-2"></i>@_successMessage
+        <div class="col-lg-5">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title">Columnas aceptadas</h2>
+                    <span class="category-tag">Inglés o Español</span>
                 </div>
-            }
-
-            @if (_errorMessage != null)
-            {
-                <div class="alert alert-danger mt-3" role="alert">
-                    <i class="bi bi-exclamation-triangle me-2"></i>@_errorMessage
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Columna</th>
+                                <th>Alias / Formato</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            <tr>
+                                <td class="mono fw-semibold">LotID</td>
+                                <td class="text-secondary">LoteID, Lote</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">ProductName</td>
+                                <td class="text-secondary">NombreProducto, Producto</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">Brand / Category</td>
+                                <td class="text-secondary">Marca, Categoría</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">Stock</td>
+                                <td class="text-secondary">Cantidad, Unidades (entero &gt; 0)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">ExpirationDate</td>
+                                <td class="text-secondary">Vencimiento (<span class="mono">yyyy-MM-dd</span>)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">EntryDate</td>
+                                <td class="text-secondary">FechaIngreso (<span class="mono">yyyy-MM-dd</span>)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">LastSaleDate</td>
+                                <td class="text-secondary">UltimaVenta (opcional)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">SalesLast30Days</td>
+                                <td class="text-secondary">Ventas30Dias</td>
+                            </tr>
+                            <tr>
+                                <td class="mono fw-semibold">PurchasePrice / SellingPrice</td>
+                                <td class="text-secondary">Costo, Venta (decimal con punto)</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-            }
+            </div>
         </div>
     </div>
 </div>
 
 @code {
     private bool _isLoading;
+    private bool _isLoadingSample;
     private string? _errorMessage;
     private string? _successMessage;
 
     private async Task ImportCsv()
     {
         _isLoading = true;
+        _isLoadingSample = false;
         _errorMessage = null;
         _successMessage = null;
 
@@ -62,26 +193,66 @@
         {
             var records = await CsvImporter.ImportCsvAsync();
 
-            if (records == null || !records.Any())
+            if (records == null)
             {
-                _errorMessage = "No se encontraron lotes válidos en el archivo. Verifica el formato.";
                 return;
             }
 
-            AppState.InventoryLots = records;
-            _successMessage = $"¡Éxito! {records.Count} lotes cargados correctamente";
-            
-            // Navegar después de 2 segundos para que el usuario vea el mensaje
-            await Task.Delay(2000);
+            if (!records.Any())
+            {
+                _errorMessage = "No se encontraron lotes válidos en el archivo. Verifica las columnas y que el stock sea mayor a 0.";
+                return;
+            }
+
+            AppState.SetInventory(records, CsvImporter.LastImportedFileName ?? "Archivo CSV");
+            _successMessage = $"{records.Count} lotes cargados correctamente. Abriendo recomendaciones...";
+            StateHasChanged();
+
+            await Task.Delay(650);
             Navigation.NavigateTo("/recommendations");
         }
         catch (Exception ex)
         {
-            _errorMessage = $"Error: {ex.Message}";
+            _errorMessage = ex.Message;
         }
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    private async Task ImportSampleCsv()
+    {
+        _isLoading = true;
+        _isLoadingSample = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            var records = await CsvImporter.ImportSampleCsvAsync();
+
+            if (!records.Any())
+            {
+                _errorMessage = "El archivo de ejemplo no contiene lotes válidos.";
+                return;
+            }
+
+            AppState.SetInventory(records, CsvImporter.LastImportedFileName ?? "sample_lots.csv (ejemplo)");
+            _successMessage = $"{records.Count} lotes de ejemplo cargados. Abriendo recomendaciones...";
+            StateHasChanged();
+
+            await Task.Delay(500);
+            Navigation.NavigateTo("/recommendations");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+            _isLoadingSample = false;
         }
     }
 }

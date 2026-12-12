@@ -1,16 +1,21 @@
 LotID,ProductID,ProductName,Brand,Category,Stock,ExpirationDate,EntryDate,LastSaleDate,SalesLast30Days,PurchasePrice,SellingPrice
-LOT20240201A,P001,Leche Entera,La Serenísima,Lácteos,15,2026-02-10,2024-01-15,2024-02-01,5,1.25,2.50
-LOT20240201B,P001,Leche Entera,La Serenísima,Lácteos,20,2026-02-15,2024-01-20,,0,1.25,2.50
-LOT20240115A,P002,Jugo de Manzana,Cepita,Bebidas,50,2026-06-30,2024-01-15,2024-02-05,30,0.80,1.60
-LOT20240120A,P002,Jugo de Manzana,Cepita,Bebidas,80,2026-05-15,2024-01-20,2024-02-05,90,0.80,1.60
-LOT20240110A,P003,Helado de Chocolate,Dolce,Helados,5,2026-03-01,2024-01-10,2024-01-15,2,2.00,4.00
-LOT20240105A,P004,Yogurt Natural,La Serenísima,Lácteos,30,2026-02-28,2024-01-05,2024-02-01,25,0.50,1.20
-LOT20240105B,P004,Yogurt Natural,La Serenísima,Lácteos,10,2026-02-20,2024-01-10,2024-01-25,2,0.50,1.20
-LOT20240205A,P005,Galletitas de Agua,Molinos,Básicos,100,2026-12-31,2024-02-05,2024-02-05,15,0.30,0.80
-LOT20240115B,P003,Helado de Vainilla,Dolce,Helados,8,2026-02-25,2024-01-15,,0,1.80,3.50
-LOT20240125A,P006,Cerveza IPA,Andes,Bebidas,120,2026-08-15,2024-01-25,2024-02-05,40,1.20,2.50
-LOT20240110C,P007,Queso Crema,La Serenísima,Lácteos,12,2026-02-08,2024-01-10,2024-01-20,3,2.50,4.80
-LOT20240112A,P008,Mantequilla,La Serenísima,Lácteos,8,2026-02-05,2024-01-12,,0,1.80,3.20
-LOT20240120B,P009,Vino Tinto,Trapiche,Bebidas,25,2026-06-30,2024-01-20,2024-02-01,8,5.00,9.90
-LOT20240125B,P010,Café Molido,La Virginia,Básicos,40,2026-09-30,2024-01-25,2024-02-03,35,3.20,6.50
-LOT20240115C,P011,Té de Manzanilla,Sorrento,Básicos,60,2026-11-15,2024-01-15,2024-02-04,45,0.90,1.80
+LOT-2612-01,P001,Leche Entera 1L,La Serenísima,Lácteos,24,2026-12-08,2026-11-18,2026-11-28,4,1.35,2.40
+LOT-2612-02,P002,Yogurt Griego Natural,La Serenísima,Lácteos,40,2026-12-12,2026-10-20,2026-10-25,2,1.80,3.20
+LOT-2612-03,P003,Queso Crema Untable 300g,Finlandia,Lácteos,55,2026-12-13,2026-10-05,,0,2.60,4.80
+LOT-2612-04,P004,Jamón Crudo Feteado,Paladini Premium,Fiambres,45,2026-12-15,2026-09-25,,0,4.50,7.90
+LOT-2612-05,P005,Pan de Molde Integral,Bimbo,Panadería,32,2026-12-16,2026-11-05,2026-11-15,8,1.90,3.40
+LOT-2612-06,P006,Helado Artesanal Chocolate 1kg,Dolce Premium,Congelados,28,2026-12-22,2026-10-10,2026-10-20,3,5.50,9.80
+LOT-2612-07,P007,Mantequilla sin Sal 200g,La Serenísima,Lácteos,35,2026-12-18,2026-11-01,2026-11-12,6,2.10,3.70
+LOT-2612-08,P008,Aceite de Oliva Extra Virgen 500ml,Zuelo Premium,Despensa,30,2027-03-15,2026-09-01,2026-10-05,2,8.50,14.90
+LOT-2612-09,P009,Jugo Prensado Naranja 1L,Cepita,Bebidas,48,2026-12-19,2026-11-10,2026-11-22,10,1.40,2.60
+LOT-2612-10,P010,Vino Malbec Reserva,Trapiche Premium,Bebidas,40,2027-08-30,2026-09-15,2026-10-28,5,6.20,11.50
+LOT-2612-11,P011,Galletas de Avena y Miel,Granix,Snacks,65,2027-02-20,2026-10-01,2026-11-02,9,1.10,2.10
+LOT-2612-12,P012,Café Molido Tostado 500g,La Virginia,Despensa,50,2027-04-10,2026-10-08,2026-11-05,8,4.20,7.50
+LOT-2612-13,P013,Pizza Congelada Muzarella,Sibarita,Congelados,22,2026-12-23,2026-11-20,2026-12-03,12,3.40,6.20
+LOT-2612-14,P014,Cerveza Artesanal IPA Pack x6,Andes,Bebidas,42,2027-01-05,2026-10-18,2026-11-18,7,4.80,8.50
+LOT-2612-15,P015,Agua Mineral sin Gas 2L,Villavicencio,Bebidas,90,2027-09-30,2026-11-28,2026-12-09,85,0.55,1.20
+LOT-2612-16,P016,Arroz Largo Fino 1kg,Gallo,Despensa,75,2027-11-15,2026-11-20,2026-12-09,62,0.95,1.80
+LOT-2612-17,P017,Fideos Tallarín 500g,Matarazzo,Despensa,80,2027-10-20,2026-11-22,2026-12-08,68,0.70,1.45
+LOT-2612-18,P018,Té de Manzanilla 25 saquitos,La Virginia,Despensa,45,2027-08-15,2026-11-25,2026-12-07,34,1.15,2.30
+LOT-2612-19,P019,Papas Fritas Clásicas 150g,Lays,Snacks,60,2027-05-10,2026-12-01,2026-12-10,58,1.25,2.50
+LOT-2612-20,P020,Pan Lactal Blanco,Bimbo,Panadería,18,2026-12-29,2026-12-04,2026-12-10,24,1.60,2.95

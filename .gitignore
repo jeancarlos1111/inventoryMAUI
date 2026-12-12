@@ -6,6 +6,7 @@
 [Bb]in/
 [Oo]bj/
 artifacts/
+dist/
 
 ## User-specific files
 *.rsuser

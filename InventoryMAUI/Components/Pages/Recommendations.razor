@@ -1,220 +1,599 @@
-﻿@page "/recommendations"
+@page "/recommendations"
+@using System.Globalization
 @using InventoryMAUI.Services
 @inject AppState AppState
 @inject RecommendationService RecommendationService
 @inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Recomendaciones de Rotación</h2>
-        <button class="btn btn-success" @onclick="GenerateRecommendations">
-            <i class="bi bi-arrow-repeat me-1"></i>Actualizar Recomendaciones
-        </button>
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Recomendaciones de Rotación</h1>
+            @if (AppState.InventoryLots.Count > 0)
+            {
+                <p class="page-subtitle">
+                    @(AppState.LoadedSourceName ?? "Inventario cargado")
+                    &middot; <span class="tabular-nums">@AppState.Recommendations.Count</span> lotes evaluados
+                </p>
+            }
+            else
+            {
+                <p class="page-subtitle">Priorización de lotes por vencimiento, rotación y riesgo financiero.</p>
+            }
+        </div>
+
+        @if (AppState.InventoryLots.Count > 0)
+        {
+            <div class="page-actions">
+                <button type="button" class="btn btn-ghost" @onclick="() => _showHelpModal = true" title="Cómo interpretar prioridades">
+                    <i class="bi bi-question-circle"></i>
+                    <span>Ayuda</span>
+                </button>
+
+                @if (AppState.Recommendations.Count > 0)
+                {
+                    <button type="button" class="btn btn-ghost" @onclick="ExportToPdf" disabled="@_isLoading">
+                        <i class="bi bi-file-earmark-pdf"></i>
+                        <span>Exportar PDF</span>
+                    </button>
+                }
+
+                <button type="button" class="btn btn-primary" @onclick="GenerateRecommendations" disabled="@_isLoading">
+                    @if (_isLoading)
+                    {
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        <span>Analizando...</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Actualizar</span>
+                    }
+                </button>
+            </div>
+        }
     </div>
 
     @if (!string.IsNullOrEmpty(_errorMessage))
     {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle me-2"></i>@_errorMessage
-            <button type="button" class="btn-close" @onclick="() => _errorMessage = null"></button>
+        <div class="notice-banner is-danger" role="alert">
+            <span><i class="bi bi-exclamation-triangle me-2"></i>@_errorMessage</span>
+            <button type="button" class="btn-close btn-sm" @onclick="() => _errorMessage = null" aria-label="Cerrar"></button>
         </div>
     }
 
     @if (!string.IsNullOrEmpty(_successMessage))
     {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle me-2"></i>@_successMessage
-            <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+        <div class="notice-banner is-success" role="alert">
+            <span><i class="bi bi-check-circle me-2"></i>@_successMessage</span>
+            <button type="button" class="btn-close btn-sm" @onclick="() => _successMessage = null" aria-label="Cerrar"></button>
         </div>
     }
 
     @if (AppState.InventoryLots.Count == 0)
     {
-        <div class="alert alert-info text-center">
-            <i class="bi bi-info-circle fs-1 mb-3"></i>
-            <p>No hay datos de inventario cargados. Por favor, sube un archivo CSV primero.</p>
-            <button class="btn btn-primary mt-2" @onclick="@(() => Navigation!.NavigateTo("/upload"))">
-                <i class="bi bi-upload me-1"></i>Subir CSV
-            </button>
-        </div>
-    }
-    else if (_isLoading)
-    {
-        <div class="d-flex justify-content-center my-5">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Generando recomendaciones...</span>
+        <div class="surface-card">
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="bi bi-inbox"></i>
+                </div>
+                <h2 class="h6 fw-semibold mb-1">No hay inventario cargado</h2>
+                <p class="text-secondary small mb-3">
+                    Sube un archivo CSV de lotes o carga los datos de ejemplo para generar recomendaciones.
+                </p>
+                <button type="button" class="btn btn-primary" @onclick="@(() => Navigation.NavigateTo("/upload"))">
+                    <i class="bi bi-file-earmark-arrow-up"></i>
+                    <span>Cargar CSV</span>
+                </button>
             </div>
         </div>
     }
-    else if (AppState.Recommendations.Count == 0 && !_isLoading)
+    else if (_isLoading && AppState.Recommendations.Count == 0)
     {
-        <div class="alert alert-warning text-center">
-            <i class="bi bi-exclamation-triangle fs-1 mb-3"></i>
-            <p>No se generaron recomendaciones. Esto puede deberse a:</p>
-            <ul class="text-start">
-                <li>Todos los productos tienen stock bajo</li>
-                <li>No hay productos próximos a vencer</li>
-                <li>El modelo necesita más datos para entrenar</li>
-            </ul>
-            
-            <button class="btn btn-outline-primary mt-2" @onclick="GenerateRecommendations">
-                <i class="bi bi-arrow-clockwise me-1"></i>Reintentar
-            </button>
+        <div class="surface-card">
+            <div class="empty-state">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Generando recomendaciones...</span>
+                </div>
+                <h2 class="h6 fw-semibold mb-1">Analizando lotes con ML.NET</h2>
+                <p class="text-secondary small mb-0">Calculando puntajes de urgencia y acciones recomendadas...</p>
+            </div>
+        </div>
+    }
+    else if (AppState.Recommendations.Count == 0)
+    {
+        <div class="surface-card">
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="bi bi-exclamation-circle"></i>
+                </div>
+                <h2 class="h6 fw-semibold mb-1">No se generaron recomendaciones</h2>
+                <p class="text-secondary small mb-3">
+                    Verifica que el CSV tenga suficientes lotes con stock válido y fechas correctas.
+                </p>
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" @onclick="GenerateRecommendations">
+                        <i class="bi bi-arrow-clockwise"></i>
+                        <span>Reintentar análisis</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="@(() => Navigation.NavigateTo("/upload"))">
+                        <i class="bi bi-upload"></i>
+                        <span>Cargar otro CSV</span>
+                    </button>
+                </div>
+            </div>
         </div>
     }
     else
     {
-        <div class="mb-4">
-            <div class="card border-primary">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Resumen de Acciones</h5>
+        var filtered = FilteredRecommendations.ToList();
+        var filteredRisk = filtered.Sum(r => r.FinancialRisk);
+        var totalRisk = AppState.Recommendations.Sum(r => r.FinancialRisk);
+
+        <div class="kpi-grid">
+            <button type="button"
+                    class="kpi-card is-interactive @(_priorityFilter == "critical" ? "is-active" : "")"
+                    @onclick="@(() => TogglePriorityFilter("critical"))">
+                <div class="kpi-label">
+                    <span>Acciones críticas</span>
+                    <i class="bi bi-exclamation-octagon text-danger"></i>
                 </div>
-                <div class="card-body">
-                    <div class="row text-center">
-                        <div class="col-md-3 mb-3">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h3 class="text-danger">@AppState.Recommendations.Count(r => r.UrgencyScore > 0.8)</h3>
-                                    <p class="mb-0">Acciones Críticas</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h3 class="text-warning">@AppState.Recommendations.Count(r => r.UrgencyScore > 0.6 && r.UrgencyScore <= 0.8)</h3>
-                                    <p class="mb-0">Acciones Urgentes</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h3>@AppState.Recommendations.Count</h3>
-                                    <p class="mb-0">Lotes Analizados</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h3>@($"${AppState.Recommendations.Sum(r => r.FinancialRisk):0.00}")</h3>
-                                    <p class="mb-0">Riesgo Financiero</p>
-                                </div>
-                            </div>
-                        </div>
+                <div class="kpi-value @(CriticalCount > 0 ? "is-danger" : "")">@CriticalCount</div>
+                <div class="kpi-meta">Urgencia &gt; 80% &middot; clic para filtrar</div>
+            </button>
+
+            <button type="button"
+                    class="kpi-card is-interactive @(_priorityFilter == "urgent" ? "is-active" : "")"
+                    @onclick="@(() => TogglePriorityFilter("urgent"))">
+                <div class="kpi-label">
+                    <span>Acciones urgentes</span>
+                    <i class="bi bi-clock-history text-warning"></i>
+                </div>
+                <div class="kpi-value @(UrgentCount > 0 ? "is-warning" : "")">@UrgentCount</div>
+                <div class="kpi-meta">Urgencia 61%–80% &middot; clic para filtrar</div>
+            </button>
+
+            <button type="button"
+                    class="kpi-card is-interactive @(_priorityFilter == "all" && string.IsNullOrEmpty(_categoryFilter) && string.IsNullOrWhiteSpace(_searchTerm) ? "is-active" : "")"
+                    @onclick="ResetFilters">
+                <div class="kpi-label">
+                    <span>Lotes analizados</span>
+                    <i class="bi bi-layers text-muted"></i>
+                </div>
+                <div class="kpi-value">@AppState.Recommendations.Count</div>
+                <div class="kpi-meta">
+                    @(HasActiveFilters ? $"Mostrando {filtered.Count} filtrados" : "Mostrando todos los lotes")
+                </div>
+            </button>
+
+            <button type="button"
+                    class="kpi-card is-interactive @(_sortBy == "risk_desc" ? "is-active" : "")"
+                    @onclick="@(() => _sortBy = "risk_desc")">
+                <div class="kpi-label">
+                    <span>Riesgo financiero</span>
+                    <i class="bi bi-currency-dollar text-muted"></i>
+                </div>
+                <div class="kpi-value">@($"${(HasActiveFilters ? filteredRisk : totalRisk):N2}")</div>
+                <div class="kpi-meta">
+                    @(HasActiveFilters ? $"De ${totalRisk:N2} total" : "Clic para ordenar por riesgo")
+                </div>
+            </button>
+        </div>
+
+        <div class="surface-card">
+            <div class="filter-toolbar">
+                <div class="filter-pills" role="group" aria-label="Filtrar por prioridad">
+                    <button type="button"
+                            class="filter-pill @(_priorityFilter == "all" ? "is-active" : "")"
+                            @onclick="@(() => _priorityFilter = "all")">
+                        Todos <span class="pill-count">@AppState.Recommendations.Count</span>
+                    </button>
+                    <button type="button"
+                            class="filter-pill @(_priorityFilter == "critical" ? "is-active" : "")"
+                            @onclick="@(() => _priorityFilter = "critical")">
+                        Críticas <span class="pill-count">@CriticalCount</span>
+                    </button>
+                    <button type="button"
+                            class="filter-pill @(_priorityFilter == "urgent" ? "is-active" : "")"
+                            @onclick="@(() => _priorityFilter = "urgent")">
+                        Urgentes <span class="pill-count">@UrgentCount</span>
+                    </button>
+                    <button type="button"
+                            class="filter-pill @(_priorityFilter == "preventive" ? "is-active" : "")"
+                            @onclick="@(() => _priorityFilter = "preventive")">
+                        Preventivas <span class="pill-count">@PreventiveCount</span>
+                    </button>
+                    <button type="button"
+                            class="filter-pill @(_priorityFilter == "normal" ? "is-active" : "")"
+                            @onclick="@(() => _priorityFilter = "normal")">
+                        Normales <span class="pill-count">@NormalCount</span>
+                    </button>
+                </div>
+
+                <div class="filter-controls">
+                    <div class="search-input-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="search"
+                               class="search-input"
+                               placeholder="Buscar producto, marca o lote..."
+                               @bind="_searchTerm"
+                               @bind:event="oninput" />
                     </div>
+
+                    <select class="filter-select" @bind="_categoryFilter" aria-label="Filtrar por categoría">
+                        <option value="">Todas las categorías</option>
+                        @foreach (var cat in AvailableCategories)
+                        {
+                            <option value="@cat">@cat</option>
+                        }
+                    </select>
+
+                    <select class="filter-select" @bind="_sortBy" aria-label="Ordenar por">
+                        <option value="urgency_desc">Mayor urgencia</option>
+                        <option value="risk_desc">Mayor riesgo ($)</option>
+                        <option value="exp_asc">Vencimiento más próximo</option>
+                        <option value="stock_asc">Menor stock</option>
+                        <option value="age_desc">Más días en inventario</option>
+                    </select>
+
+                    @if (HasActiveFilters)
+                    {
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="ResetFilters" title="Limpiar filtros">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    }
                 </div>
             </div>
-        </div>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Lote</th>
-                        <th>Producto (Marca)</th>
-                        <th>Categoría</th>
-                        <th>Stock</th>
-                        <th>Vence en</th>
-                        <th>Días en Inventario</th>
-                        <th>Riesgo Financiero</th>
-                        <th>Acción Sugerida</th>
-                        <th>Urgencia</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in AppState.Recommendations)
+            @if (filtered.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="bi bi-funnel"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold mb-1">Ningún lote coincide con los filtros</h3>
+                    <p class="text-secondary small mb-3">Ajusta la búsqueda o restablece los filtros activos.</p>
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="ResetFilters">
+                        Limpiar filtros
+                    </button>
+                </div>
+            }
+            else
+            {
+                <!-- Desktop Table View -->
+                <div class="table-responsive desktop-rec-table">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Producto / Lote</th>
+                                <th class="text-end">Stock</th>
+                                <th>Vencimiento</th>
+                                <th class="text-end">Riesgo</th>
+                                <th>Acción sugerida</th>
+                                <th>Urgencia</th>
+                                <th style="width: 36px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in filtered)
+                            {
+                                var priority = GetPriorityKey(item.UrgencyScore);
+                                <tr class="is-clickable row-priority-@priority" @onclick="() => SelectLot(item)">
+                                    <td>
+                                        <div class="fw-semibold">@item.ProductName</div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                            <span class="mono text-muted">@item.LotID</span>
+                                            <span class="text-muted small">@item.Brand</span>
+                                            <span class="category-tag">@item.Category</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end tabular-nums">
+                                        <span class="fw-semibold @(item.Stock <= 5 ? "text-danger" : "")">@item.Stock</span>
+                                    </td>
+                                    <td class="tabular-nums">
+                                        <div class="@GetExpirationTextClass(item.DaysUntilExpiration)">
+                                            @GetExpirationText(item.DaysUntilExpiration)
+                                        </div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">
+                                            @item.DaysInInventory d en stock
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-semibold tabular-nums">
+                                        @($"${item.FinancialRisk:N2}")
+                                    </td>
+                                    <td style="max-width: 300px;">
+                                        <div class="fw-medium">@item.SuggestedAction</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.Explanation))
+                                        {
+                                            <div class="text-muted text-truncate" style="font-size: 0.76rem;" title="@item.Explanation">
+                                                @item.Explanation
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="mb-1">
+                                            <span class="status-pill is-@priority">
+                                                <span class="dot"></span>@GetPriorityLabel(priority)
+                                            </span>
+                                        </div>
+                                        <div class="urgency-meter">
+                                            <div class="urgency-track">
+                                                <div class="urgency-fill is-@priority"
+                                                     style="width: @((Math.Clamp(item.UrgencyScore, 0f, 1f) * 100f).ToString("0.#", CultureInfo.InvariantCulture))%;"></div>
+                                            </div>
+                                            <span class="urgency-pct">@item.UrgencyScore.ToString("P0")</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end text-muted">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile Card List View -->
+                <div class="mobile-rec-list">
+                    @foreach (var item in filtered)
                     {
-                        <tr style="background-color: @GetRowColor(item.UrgencyScore)">
-                            <td class="fw-bold">@item.LotID</td>
-                            <td>
-                                <div>@item.ProductName</div>
-                                <small class="text-muted">@item.Brand</small>
-                            </td>
-                            <td>@item.Category</td>
-                            <td class="fw-bold @GetStockClass(item.Stock)">@item.Stock</td>
-                            <td class="@GetExpirationClass(item.DaysUntilExpiration)">
-                                @GetExpirationText(item.DaysUntilExpiration)
-                            </td>
-                            <td class="@GetInventoryClass(item.DaysInInventory)">
-                                @item.DaysInInventory días
-                            </td>
-                            <td class="text-danger fw-bold">@($"${item.FinancialRisk:0.00}")</td>
-                            <td class="@GetActionClass(item.SuggestedAction)">@item.SuggestedAction</td>
-                            <td>
-                                <div class="progress" style="height: 20px;">
-                                    <div class="progress-bar @GetProgressBarClass(item.UrgencyScore)"
-                                         role="progressbar"
-                                         style="width: @(item.UrgencyScore * 100)%;">
-                                        @(item.UrgencyScore.ToString("P0"))
+                        var priority = GetPriorityKey(item.UrgencyScore);
+                        <div class="surface-card p-3" style="cursor: pointer;" @onclick="() => SelectLot(item)">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <div class="fw-semibold">@item.ProductName</div>
+                                    <div class="text-muted small">
+                                        <span class="mono">@item.LotID</span> &middot; @item.Brand
                                     </div>
                                 </div>
-                                <div style="font-size: 0.75rem;" class="text-muted mt-1">
-                                    @item.Explanation
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                                <span class="status-pill is-@priority">
+                                    <span class="dot"></span>@GetPriorityLabel(priority)
+                                </span>
+                            </div>
 
-        <div class="d-flex justify-content-end mt-4 gap-2">
-            <button class="btn btn-secondary me-2" @onclick="ExportToPdf">
-                <i class="bi bi-file-pdf me-1"></i>Exportar a PDF
-            </button>
-            <button class="btn btn-outline-primary" @onclick="@(() => Navigation!.NavigateTo("/upload"))">
-                <i class="bi bi-upload me-1"></i>Cargar Nuevo CSV
-            </button>
-            <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#miModalBootstrap">
-                <i class="bi bi-question-circle me-1"></i>Ayuda
-            </button>
+                            <div class="small fw-medium mb-2">@item.SuggestedAction</div>
+
+                            <div class="d-flex justify-content-between align-items-center small text-secondary border-top pt-2 tabular-nums">
+                                <span>Stock: <strong>@item.Stock</strong></span>
+                                <span class="@GetExpirationTextClass(item.DaysUntilExpiration)">@GetExpirationText(item.DaysUntilExpiration)</span>
+                                <span class="fw-semibold text-dark">@($"${item.FinancialRisk:N2}")</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     }
-    <!-- El Modal HTML (asegúrate que tiene el ID correcto) -->
-    <div class="modal fade" id="miModalBootstrap" tabindex="-1" aria-labelledby="miModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
+</div>
+
+<!-- Lot Detail Drawer -->
+@if (_selectedRecommendation != null)
+{
+    var rec = _selectedRecommendation;
+    var lot = _selectedLot;
+    var priority = GetPriorityKey(rec.UrgencyScore);
+
+    <div class="drawer-backdrop" @onclick="CloseDrawer">
+        <aside class="detail-drawer" @onclick:stopPropagation="true" role="dialog" aria-label="Detalle del lote">
+            <div class="detail-drawer-header">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="mono text-muted">@rec.LotID</span>
+                        <span class="status-pill is-@priority">
+                            <span class="dot"></span>@GetPriorityLabel(priority)
+                        </span>
+                    </div>
+                    <h2 class="h5 fw-bold mb-0">@rec.ProductName</h2>
+                    <div class="text-secondary small">@rec.Brand &middot; @rec.Category</div>
+                </div>
+                <button type="button" class="btn-close" @onclick="CloseDrawer" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="detail-drawer-body">
+                <div class="surface-card p-3 mb-3" style="background: var(--bg-canvas);">
+                    <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.7rem; letter-spacing: 0.04em;">
+                        Acción recomendada
+                    </div>
+                    <div class="fw-semibold mb-2" style="font-size: 0.95rem;">@rec.SuggestedAction</div>
+                    @if (!string.IsNullOrWhiteSpace(rec.Explanation))
+                    {
+                        <div class="text-secondary small mb-3">@rec.Explanation</div>
+                    }
+                    <div class="urgency-meter">
+                        <div class="urgency-track">
+                            <div class="urgency-fill is-@priority"
+                                 style="width: @((Math.Clamp(rec.UrgencyScore, 0f, 1f) * 100f).ToString("0.#", CultureInfo.InvariantCulture))%;"></div>
+                        </div>
+                        <span class="urgency-pct">@rec.UrgencyScore.ToString("P0")</span>
+                    </div>
+                </div>
+
+                <div class="detail-kv-grid mb-3">
+                    <div class="detail-kv">
+                        <div class="detail-kv-label">Stock disponible</div>
+                        <div class="detail-kv-value @(rec.Stock <= 5 ? "text-danger" : "")">@rec.Stock unidades</div>
+                    </div>
+
+                    <div class="detail-kv">
+                        <div class="detail-kv-label">Riesgo financiero</div>
+                        <div class="detail-kv-value">@($"${rec.FinancialRisk:N2}")</div>
+                    </div>
+
+                    <div class="detail-kv">
+                        <div class="detail-kv-label">Vencimiento</div>
+                        <div class="detail-kv-value @GetExpirationTextClass(rec.DaysUntilExpiration)">
+                            @GetExpirationText(rec.DaysUntilExpiration)
+                        </div>
+                        @if (lot != null)
+                        {
+                            <div class="text-muted small mt-1">@lot.ExpirationDate.ToString("dd/MM/yyyy")</div>
+                        }
+                    </div>
+
+                    <div class="detail-kv">
+                        <div class="detail-kv-label">Tiempo en inventario</div>
+                        <div class="detail-kv-value">@rec.DaysInInventory días</div>
+                        @if (lot != null)
+                        {
+                            <div class="text-muted small mt-1">Ingreso: @lot.EntryDate.ToString("dd/MM/yyyy")</div>
+                        }
+                    </div>
+
+                    @if (lot != null)
+                    {
+                        var margin = lot.SellingPrice > 0
+                            ? ((lot.SellingPrice - lot.PurchasePrice) / lot.SellingPrice) * 100f
+                            : 0f;
+
+                        <div class="detail-kv">
+                            <div class="detail-kv-label">Ventas últimos 30 días</div>
+                            <div class="detail-kv-value">@lot.SalesLast30Days unidades</div>
+                            <div class="text-muted small mt-1">
+                                @(lot.LastSaleDate.HasValue && lot.SalesLast30Days > 0
+                                    ? $"Última: {lot.LastSaleDate.Value:dd/MM/yyyy}"
+                                    : "Sin ventas registradas")
+                            </div>
+                        </div>
+
+                        <div class="detail-kv">
+                            <div class="detail-kv-label">Costo / Venta</div>
+                            <div class="detail-kv-value">@($"${lot.PurchasePrice:N2}") / @($"${lot.SellingPrice:N2}")</div>
+                            <div class="text-muted small mt-1">Margen bruto: @($"{margin:0.#}%")</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="detail-drawer-footer">
+                <button type="button" class="btn btn-ghost" @onclick="CloseDrawer">Cerrar</button>
+            </div>
+        </aside>
+    </div>
+}
+
+<!-- Help Modal -->
+@if (_showHelpModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.45);" @onclick="() => _showHelpModal = false">
+        <div class="modal-dialog modal-dialog-centered" @onclick:stopPropagation="true">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="miModalLabel">Título Nativo</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title fw-semibold mb-0" style="font-size: 1rem;">Guía de prioridades y análisis</h5>
+                    <button type="button" class="btn-close" @onclick="() => _showHelpModal = false" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    Esta aplicación analiza tus lotes de inventario y recomienda acciones para:<br />
-            • Reducir pérdidas por vencimiento\n"
-            • Rotar productos estancados
-            • Maximizar ganancias
-            Los colores indican prioridad:
-            🔴 Rojo: Acción inmediata
-            🟡 Amarillo: Acción urgente
-            🔵 Azul: Acción preventiva
+                    <p class="text-secondary small mb-3">
+                        El modelo local evalúa cada lote combinando días restantes hasta el vencimiento, velocidad de venta en los últimos 30 días, tiempo en inventario y capital inmovilizado.
+                    </p>
+
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <div class="d-flex align-items-center justify-content-between p-2 rounded border">
+                            <span class="status-pill is-critical"><span class="dot"></span>Crítica (&gt; 80%)</span>
+                            <span class="small text-secondary">Acción inmediata hoy (vencimiento inminente o merma alta)</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between p-2 rounded border">
+                            <span class="status-pill is-urgent"><span class="dot"></span>Urgente (61%–80%)</span>
+                            <span class="small text-secondary">Aplicar descuento o promoción en los próximos días</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between p-2 rounded border">
+                            <span class="status-pill is-preventive"><span class="dot"></span>Preventiva (41%–60%)</span>
+                            <span class="small text-secondary">Mejorar visibilidad, reubicar o armar combos</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between p-2 rounded border">
+                            <span class="status-pill is-normal"><span class="dot"></span>Normal (&le; 40%)</span>
+                            <span class="small text-secondary">Rotación saludable, mantener monitoreo habitual</span>
+                        </div>
+                    </div>
+
+                    <div class="small text-muted">
+                        Haz clic en cualquier fila de la tabla para abrir el detalle completo del lote (fechas, precios, margen y explicación del modelo).
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary btn-sm" @onclick="() => _showHelpModal = false">Entendido</button>
                 </div>
             </div>
         </div>
     </div>
-</div>
+}
 
 @code {
-    [Inject] private NavigationManager? Navigation { get; set; }
     private bool _isLoading;
-    private string _statusMessage = string.Empty;
     private string? _errorMessage;
     private string? _successMessage;
 
+    private string _searchTerm = string.Empty;
+    private string _priorityFilter = "all";
+    private string _categoryFilter = string.Empty;
+    private string _sortBy = "urgency_desc";
+
+    private bool _showHelpModal;
+    private ProductRecommendation? _selectedRecommendation;
+    private InventoryLot? _selectedLot;
+
+    private int CriticalCount => AppState.Recommendations.Count(r => r.UrgencyScore > 0.80f);
+    private int UrgentCount => AppState.Recommendations.Count(r => r.UrgencyScore > 0.60f && r.UrgencyScore <= 0.80f);
+    private int PreventiveCount => AppState.Recommendations.Count(r => r.UrgencyScore > 0.40f && r.UrgencyScore <= 0.60f);
+    private int NormalCount => AppState.Recommendations.Count(r => r.UrgencyScore <= 0.40f);
+
+    private bool HasActiveFilters =>
+        _priorityFilter != "all" ||
+        !string.IsNullOrEmpty(_categoryFilter) ||
+        !string.IsNullOrWhiteSpace(_searchTerm);
+
+    private IEnumerable<string> AvailableCategories =>
+        AppState.Recommendations
+            .Select(r => r.Category)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(c => c);
+
+    private IEnumerable<ProductRecommendation> FilteredRecommendations
+    {
+        get
+        {
+            IEnumerable<ProductRecommendation> query = AppState.Recommendations;
+
+            query = _priorityFilter switch
+            {
+                "critical" => query.Where(r => r.UrgencyScore > 0.80f),
+                "urgent" => query.Where(r => r.UrgencyScore > 0.60f && r.UrgencyScore <= 0.80f),
+                "preventive" => query.Where(r => r.UrgencyScore > 0.40f && r.UrgencyScore <= 0.60f),
+                "normal" => query.Where(r => r.UrgencyScore <= 0.40f),
+                _ => query
+            };
+
+            if (!string.IsNullOrEmpty(_categoryFilter))
+            {
+                query = query.Where(r => string.Equals(r.Category, _categoryFilter, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(_searchTerm))
+            {
+                var term = _searchTerm.Trim();
+                query = query.Where(r =>
+                    r.ProductName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    r.Brand.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    r.LotID.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    r.Category.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    r.SuggestedAction.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return _sortBy switch
+            {
+                "risk_desc" => query.OrderByDescending(r => r.FinancialRisk),
+                "exp_asc" => query.OrderBy(r => r.DaysUntilExpiration),
+                "stock_asc" => query.OrderBy(r => r.Stock),
+                "age_desc" => query.OrderByDescending(r => r.DaysInInventory),
+                _ => query.OrderByDescending(r => r.UrgencyScore)
+            };
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        if (AppState.InventoryLots.Count == 0)
-        {
-            Navigation!.NavigateTo("/upload");
-            return;
-        }
-
-        // Generar recomendaciones automáticamente si no existen
-        if (AppState.Recommendations.Count == 0)
+        if (AppState.InventoryLots.Count > 0 && AppState.Recommendations.Count == 0)
         {
             await GenerateRecommendations();
         }
@@ -223,31 +602,24 @@
     private async Task GenerateRecommendations()
     {
         _isLoading = true;
-        _statusMessage = "Generando recomendaciones...";
         _errorMessage = null;
         _successMessage = null;
 
         try
         {
             var result = await RecommendationService.GenerateRecommendationsAsync();
-            
-            if (result == MlEngine.TrainingResult.SkippedNoChanges)
-            {
-                _successMessage = "Datos sin cambios. Usando recomendaciones existentes (Caché inteligente).";
-            }
-            else
-            {
-                _successMessage = "Modelo actualizado exitosamente con nuevos datos.";
-            }
+
+            _successMessage = result == MlEngine.TrainingResult.SkippedNoChanges
+                ? "Datos sin cambios: se reutilizó el modelo en caché."
+                : "Recomendaciones actualizadas con los datos actuales.";
         }
         catch (Exception ex)
         {
-            _errorMessage = $"Error: {ex.Message}";
+            _errorMessage = $"Error al generar recomendaciones: {ex.Message}";
         }
         finally
         {
             _isLoading = false;
-            _statusMessage = string.Empty;
         }
     }
 
@@ -258,7 +630,8 @@
 
         try
         {
-            var data = AppState.Recommendations.Select(r => new
+            var rowsToExport = FilteredRecommendations.ToList();
+            var data = rowsToExport.Select(r => new
             {
                 r.LotID,
                 Producto = $"{r.ProductName} ({r.Brand})",
@@ -268,79 +641,69 @@
                 Riesgo = $"${r.FinancialRisk:0.00}"
             }).ToList();
 
-            Console.WriteLine($"Exportando {data.Count} recomendaciones...");
-            
             var result = await JSRuntime.InvokeAsync<bool>("exportReport", data);
-            
+
             if (result)
             {
-                _successMessage = "¡Éxito! Reporte PDF descargado correctamente";
+                _successMessage = $"Reporte PDF generado con {data.Count} lotes.";
             }
             else
             {
-                _errorMessage = "Error: No se pudo generar el PDF. Revisa la consola para más detalles.";
+                _errorMessage = "No se pudo generar el PDF. Revisa la consola para más detalles.";
             }
         }
         catch (Exception ex)
         {
-            _errorMessage = $"Error al exportar: {ex.Message}";
-            Console.WriteLine($"Error completo: {ex}");
+            _errorMessage = $"Error al exportar PDF: {ex.Message}";
         }
     }
 
-    // Métodos de estilo para la tabla
-    private string GetRowColor(float urgency)
+    private void TogglePriorityFilter(string priority)
     {
-        return urgency switch
-        {
-            >= 0.85f => "#ffebee", // Rojo muy claro
-            >= 0.75f => "#fff8e1", // Amarillo claro
-            >= 0.65f => "#e3f2fd", // Azul claro
-            _ => "transparent"
-        };
+        _priorityFilter = _priorityFilter == priority ? "all" : priority;
     }
 
-    private string GetStockClass(int stock)
+    private void ResetFilters()
     {
-        return stock <= 5 ? "text-danger fw-bold" : "";
+        _priorityFilter = "all";
+        _categoryFilter = string.Empty;
+        _searchTerm = string.Empty;
     }
 
-    private string GetExpirationClass(int days)
+    private void SelectLot(ProductRecommendation item)
     {
-        return days <= 0 ? "text-danger fw-bold" :
-               days <= 3 ? "text-danger fw-bold" :
-               days <= 7 ? "text-warning fw-bold" : "";
+        _selectedRecommendation = item;
+        _selectedLot = AppState.InventoryLots.FirstOrDefault(l =>
+            string.Equals(l.LotID, item.LotID, StringComparison.OrdinalIgnoreCase));
     }
 
-    private string GetInventoryClass(int days)
+    private void CloseDrawer()
     {
-        return days > 60 ? "text-danger fw-bold" :
-               days > 45 ? "text-warning fw-bold" : "";
+        _selectedRecommendation = null;
+        _selectedLot = null;
     }
 
-    private string GetExpirationText(int days)
+    private static string GetPriorityKey(float urgency) => urgency switch
     {
-        return days <= 0 ? "¡Vencido!" :
-               days == 1 ? "1 día" :
-               $"{days} días";
-    }
+        > 0.80f => "critical",
+        > 0.60f => "urgent",
+        > 0.40f => "preventive",
+        _ => "normal"
+    };
 
-    private string GetProgressBarClass(float urgency)
+    private static string GetPriorityLabel(string key) => key switch
     {
-        return urgency switch
-        {
-            >= 0.85f => "bg-danger",
-            >= 0.75f => "bg-warning",
-            >= 0.65f => "bg-info",
-            _ => "bg-success"
-        };
-    }
+        "critical" => "Crítica",
+        "urgent" => "Urgente",
+        "preventive" => "Preventiva",
+        _ => "Normal"
+    };
 
-    private string GetActionClass(string action)
-    {
-        return action.Contains("¡VENCIMIENTO INMINENTE!") ? "text-danger fw-bold action-critical" :
-               action.Contains("descuento") ? "text-warning action-warning" :
-               action.Contains("Mover") || action.Contains("combo") ? "text-info action-info" :
-               "text-secondary";
-    }
+    private static string GetExpirationText(int days) => days <= 0
+        ? "Vencido"
+        : days == 1 ? "1 día" : $"{days} días";
+
+    private static string GetExpirationTextClass(int days) => days <= 3
+        ? "text-danger fw-semibold"
+        : days <= 7 ? "fw-semibold" : "text-secondary";
 }

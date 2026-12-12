@@ -8,35 +8,63 @@
     <title>InventoryMAUI</title>
     <base href="/" />
     <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
-    <link rel="stylesheet" href="css/app.css" />
-    <link rel="stylesheet" href="InventoryMAUI.styles.css" />
+    <link rel="stylesheet" href="css/app.css?v=4" />
+    <link rel="stylesheet" href="InventoryMAUI.styles.css?v=4" />
     <link rel="stylesheet" href="css/bootstrap-icons.css">
     <link rel="icon" href="data:,">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('inventory-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) { }
+        })();
+
+        window.themeManager = {
+            get: function () {
+                return document.documentElement.getAttribute('data-theme') || 'light';
+            },
+            set: function (theme) {
+                var next = theme === 'dark' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', next);
+                try { localStorage.setItem('inventory-theme', next); } catch (e) { }
+                return next;
+            },
+            toggle: function () {
+                var current = this.get();
+                return this.set(current === 'dark' ? 'light' : 'dark');
+            }
+        };
+    </script>
 </head>
 
 <body>
 
     <div class="status-bar-safe-area"></div>
 
-    <div id="app">Loading...</div>
+    <div id="app" style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg-canvas,#f8fafc);color:var(--text-secondary,#475569);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;">
+        Cargando InventoryMAUI...
+    </div>
 
     <div id="blazor-error-ui"
-        style="display: none; position: fixed; bottom: 0; width: 100%; background-color: #f8d7da; color: #721c24; padding: 20px; border-top: 2px solid #f5c6cb; z-index: 9999;">
+        style="display: none; position: fixed; bottom: 0; width: 100%; background-color: #fef2f2; color: #991b1b; padding: 16px 20px; border-top: 1px solid #fecaca; z-index: 9999;">
         <div style="max-width: 1200px; margin: 0 auto;">
-            <h4 style="margin: 0 0 10px 0;">❌ Error no manejado</h4>
+            <h4 style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600;">Error inesperado en la aplicación</h4>
             <div id="error-details"
-                 style="font-family: monospace; font-size: 12px; background: #fff; padding: 10px; border-radius: 4px; margin: 10px 0; max-height: 200px; overflow-y: auto;">
+                 style="font-family: monospace; font-size: 12px; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #fecaca; margin: 8px 0; max-height: 200px; overflow-y: auto;">
             </div>
             <button onclick="location.reload()"
-                    style="background: #721c24; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin-right: 10px;">
+                    style="background: #dc2626; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; margin-right: 8px; font-size: 13px;">
                 Recargar
             </button>
             <button onclick="document.getElementById('blazor-error-ui').style.display='none'"
-                    style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
+                    style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;">
                 Cerrar
             </button>
-            </div>
         </div>
+    </div>
             <script src="_framework/blazor.webview.js" autostart="false"></script>
             <script src="js/bootstrap.min.js"></script>
             <script src="js/jspdf.umd.min.js"></script>
