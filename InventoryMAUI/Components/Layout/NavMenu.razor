@@ -1,27 +1,151 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">InventoryMAUI</a>
+@using InventoryMAUI.Services
+@inject AppState AppState
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<div class="sidebar-header">
+    <a class="brand-link" href="">
+        <span class="brand-icon">
+            <i class="bi bi-box-seam"></i>
+        </span>
+        <span class="brand-text">
+            <span class="brand-name">InventoryMAUI</span>
+            <span class="brand-tag">Rotación de lotes</span>
+        </span>
+    </a>
+
+    <button type="button"
+            class="mobile-menu-btn"
+            aria-label="Abrir menú"
+            @onclick="ToggleMobileMenu">
+        <i class="bi @(_mobileMenuOpen ? "bi-x-lg" : "bi-list")"></i>
+    </button>
+</div>
+
+<div class="sidebar-body @(_mobileMenuOpen ? "is-open" : "")">
+    <div class="nav-section-label">Espacio de trabajo</div>
+    <nav class="nav-list" @onclick="CloseMobileMenu">
+        <NavLink class="nav-entry" href="" Match="NavLinkMatch.All">
+            <i class="bi bi-grid-1x2"></i>
+            <span>Inicio</span>
+        </NavLink>
+
+        <NavLink class="nav-entry" href="upload">
+            <i class="bi bi-file-earmark-arrow-up"></i>
+            <span>Cargar CSV</span>
+            @if (AppState.InventoryLots.Count > 0)
+            {
+                <span class="nav-badge is-neutral">@AppState.InventoryLots.Count</span>
+            }
+        </NavLink>
+
+        <NavLink class="nav-entry" href="recommendations">
+            <i class="bi bi-sliders2-vertical"></i>
+            <span>Recomendaciones</span>
+            @if (CriticalCount > 0)
+            {
+                <span class="nav-badge is-danger" title="Lotes críticos">@CriticalCount</span>
+            }
+            else if (AppState.Recommendations.Count > 0)
+            {
+                <span class="nav-badge is-neutral">@AppState.Recommendations.Count</span>
+            }
+        </NavLink>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="dataset-status">
+            @if (AppState.InventoryLots.Count > 0)
+            {
+                <div class="dataset-status-row">
+                    <span class="status-dot is-online"></span>
+                    <span class="dataset-title">Inventario activo</span>
+                </div>
+                <div class="dataset-meta text-truncate" title="@AppState.LoadedSourceName">
+                    @(AppState.LoadedSourceName ?? "Archivo CSV") &middot; @AppState.InventoryLots.Count lotes
+                </div>
+            }
+            else
+            {
+                <div class="dataset-status-row">
+                    <span class="status-dot"></span>
+                    <span class="dataset-title">Sin datos cargados</span>
+                </div>
+                <div class="dataset-meta">Importa un CSV para analizar</div>
+            }
+        </div>
+
+        <button type="button" class="footer-action-btn" @onclick="ToggleTheme">
+            <i class="bi @(_isDark ? "bi-sun" : "bi-moon")"></i>
+            <span>@(_isDark ? "Modo claro" : "Modo oscuro")</span>
+        </button>
+
+        <button type="button" class="footer-action-btn" @onclick="HandleOpenAbout">
+            <i class="bi bi-info-circle"></i>
+            <span>Acerca de la app</span>
+        </button>
     </div>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+@code {
+    [Parameter] public EventCallback OnOpenAbout { get; set; }
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill" aria-hidden="true"></span> Inicio
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="upload">
-                <span class="bi bi-file-earmark-arrow-up" aria-hidden="true"></span> Cargar Inventario
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="recommendations">
-                <span class="bi bi-lightbulb" aria-hidden="true"></span> Recomendaciones
-            </NavLink>
-        </div>
-    </nav>
-</div>
+    private bool _mobileMenuOpen;
+    private bool _isDark;
+
+    private int CriticalCount => AppState.Recommendations.Count(r => r.UrgencyScore > 0.8f);
+
+    protected override void OnInitialized()
+    {
+        AppState.OnChange += HandleStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                var current = await JSRuntime.InvokeAsync<string>("themeManager.get");
+                _isDark = string.Equals(current, "dark", StringComparison.OrdinalIgnoreCase);
+                StateHasChanged();
+            }
+            catch
+            {
+                // Ignorar si el interop no está listo aún
+            }
+        }
+    }
+
+    private async Task ToggleTheme()
+    {
+        try
+        {
+            var next = await JSRuntime.InvokeAsync<string>("themeManager.toggle");
+            _isDark = string.Equals(next, "dark", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error toggling theme: {ex.Message}");
+        }
+    }
+
+    private void HandleStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleMobileMenu() => _mobileMenuOpen = !_mobileMenuOpen;
+    private void CloseMobileMenu() => _mobileMenuOpen = false;
+
+    private async Task HandleOpenAbout()
+    {
+        _mobileMenuOpen = false;
+        await OnOpenAbout.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        AppState.OnChange -= HandleStateChanged;
+    }
+}

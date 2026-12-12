@@ -1,39 +1,46 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @using Microsoft.Maui.ApplicationModel
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="app-shell">
+    <aside class="app-sidebar">
+        <NavMenu OnOpenAbout="ShowModal" />
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="javascript:void(0)" @onclick="ShowModal">Acerca</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
+    <main class="app-main">
+        @Body
     </main>
 </div>
 
 @if (isModalVisible)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered">
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.45);" @onclick="HideModal">
+        <div class="modal-dialog modal-dialog-centered modal-sm" @onclick:stopPropagation="true">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Acerca de la Aplicación</h5>
-                    <button type="button" class="btn-close" @onclick="HideModal"></button>
+                    <h6 class="modal-title fw-semibold mb-0">Acerca de @appName</h6>
+                    <button type="button" class="btn-close" @onclick="HideModal" aria-label="Cerrar"></button>
                 </div>
-                <div class="modal-body text-center">
-                    <h4 class="text-primary mb-3">@appName</h4>
-                    <p class="mb-1"><strong>Versión:</strong> @version</p>
-                    <p class="text-muted small">© @DateTime.Now.Year @appName</p>
-                    <p class="mb-1"><strong>Desarrollado:</strong> @develope</p>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="about-brand-mark">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold" style="font-size: 1rem;">@appName</div>
+                            <div class="text-muted small">Versión @version</div>
+                        </div>
+                    </div>
+                    <p class="text-secondary small mb-3">
+                        Gestión de rotación de inventario con análisis local mediante ML.NET. Tus datos permanecen en el dispositivo.
+                    </p>
+                    <div class="border-top pt-2 small text-secondary">
+                        <div><strong>Desarrollado por:</strong> @developerName</div>
+                        <div class="text-muted">@developerEmail</div>
+                        <div class="text-muted mt-1">&copy; @DateTime.Now.Year @appName</div>
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="HideModal">Cerrar</button>
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="HideModal">Cerrar</button>
                 </div>
             </div>
         </div>
@@ -41,10 +48,11 @@
 }
 
 @code {
-    private bool isModalVisible = false;
+    private bool isModalVisible;
     private string appName = "InventoryMAUI";
-    private string version = "1.0.0";
-    private string develope = "Jean Zamora 📧 jeancarloscuatro1@gmail.com";
+    private string version = "1.1.0";
+    private const string developerName = "Jean Zamora";
+    private const string developerEmail = "jeancarloscuatro1@gmail.com";
 
     protected override void OnInitialized()
     {
@@ -59,13 +67,6 @@
         }
     }
 
-    private void ShowModal()
-    {
-        isModalVisible = true;
-    }
-
-    private void HideModal()
-    {
-        isModalVisible = false;
-    }
+    private void ShowModal() => isModalVisible = true;
+    private void HideModal() => isModalVisible = false;
 }

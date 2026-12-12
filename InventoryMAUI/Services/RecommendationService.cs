@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -35,7 +35,7 @@ namespace InventoryMAUI.Services
                 Console.WriteLine($"[RecommendationService] Error en TrainModel: {ex.Message}");
             }
             
-            _appState.Recommendations = _mlEngine.GetRecommendations(_appState.InventoryLots);
+            _appState.SetRecommendations(_mlEngine.GetRecommendations(_appState.InventoryLots));
             return result;
         }
 

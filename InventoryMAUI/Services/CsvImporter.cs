@@ -1,4 +1,4 @@
-﻿using CsvHelper;
+using CsvHelper;
 using CsvHelper.Configuration;
 using System.Globalization;
 using System.Text;
@@ -9,7 +9,9 @@ namespace InventoryMAUI.Services
 {
     internal partial class CsvImporter
     {
-        public async Task<List<InventoryLot>> ImportCsvAsync()
+        public string? LastImportedFileName { get; private set; }
+
+        public async Task<List<InventoryLot>?> ImportCsvAsync()
         {
             try
             {
@@ -27,43 +29,102 @@ namespace InventoryMAUI.Services
                 var result = await FilePicker.Default.PickAsync(options);
                 if (result == null) return null;
 
+                LastImportedFileName = result.FileName;
                 using var stream = await result.OpenReadAsync();
-                using var reader = new StreamReader(stream, Encoding.UTF8);
-
-                // Usar InvariantCulture para formato ISO (yyyy-MM-dd) que solicita el usuario
-                var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-                {
-                    HasHeaderRecord = true,
-                    Delimiter = ",",
-                    MissingFieldFound = null // Ignorar campos faltantes
-                };
-
-                using var csv = new CsvReader(reader, config);
-                csv.Context.RegisterClassMap<LotMap>();
-
-                var records = new List<InventoryLot>();
-                await foreach (var record in csv.GetRecordsAsync<InventoryLot>())
-                {
-                    // Validación básica
-                    if (record.Stock <= 0) continue;
-                    // NOTA: No filtramos por fecha de vencimiento aquí para permitir detectar vencidos.
-
-                    // Calcular días sin vender si no hay fecha
-                    if (!record.LastSaleDate.HasValue && record.SalesLast30Days == 0)
-                    {
-                        record.LastSaleDate = record.EntryDate.AddDays(-1); // Nunca se vendió
-                    }
-
-                    records.Add(record);
-                }
-
-                return records;
+                return await ParseCsvStreamAsync(stream);
             }
             catch (Exception ex)
             {
                 // Lanzar la excepción para que sea manejada por el componente
                 throw new Exception($"No se pudo cargar el CSV: {ex.Message}", ex);
             }
+        }
+
+        public async Task<List<InventoryLot>> ImportSampleCsvAsync()
+        {
+            try
+            {
+                Stream? stream = null;
+                try
+                {
+                    stream = await FileSystem.OpenAppPackageFileAsync("wwwroot/sample_lots.csv");
+                }
+                catch
+                {
+                    var localPath = Path.Combine(AppContext.BaseDirectory, "wwwroot", "sample_lots.csv");
+                    if (File.Exists(localPath))
+                    {
+                        stream = File.OpenRead(localPath);
+                    }
+                }
+
+                if (stream == null)
+                    throw new FileNotFoundException("No se encontró el archivo de ejemplo sample_lots.csv.");
+
+                LastImportedFileName = "sample_lots.csv (ejemplo)";
+                List<InventoryLot> records;
+                using (stream)
+                {
+                    records = await ParseCsvStreamAsync(stream);
+                }
+
+                // Ajustar fechas relativas a la fecha actual para que el ejemplo siempre tenga
+                // lotes vencidos, próximos a vencer, estancados y saludables sin importar cuándo se abra.
+                var sampleReferenceDate = new DateTime(2026, 12, 10);
+                var dayOffset = (DateTime.Today - sampleReferenceDate).Days;
+                if (dayOffset != 0)
+                {
+                    foreach (var lot in records)
+                    {
+                        lot.ExpirationDate = lot.ExpirationDate.AddDays(dayOffset);
+                        lot.EntryDate = lot.EntryDate.AddDays(dayOffset);
+                        if (lot.LastSaleDate.HasValue)
+                        {
+                            lot.LastSaleDate = lot.LastSaleDate.Value.AddDays(dayOffset);
+                        }
+                    }
+                }
+
+                return records;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"No se pudo cargar el archivo de ejemplo: {ex.Message}", ex);
+            }
+        }
+
+        private async Task<List<InventoryLot>> ParseCsvStreamAsync(Stream stream)
+        {
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+
+            // Usar InvariantCulture para formato ISO (yyyy-MM-dd) que solicita el usuario
+            var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+            {
+                HasHeaderRecord = true,
+                Delimiter = ",",
+                MissingFieldFound = null // Ignorar campos faltantes
+            };
+
+            using var csv = new CsvReader(reader, config);
+            csv.Context.RegisterClassMap<LotMap>();
+
+            var records = new List<InventoryLot>();
+            await foreach (var record in csv.GetRecordsAsync<InventoryLot>())
+            {
+                // Validación básica
+                if (record.Stock <= 0) continue;
+                // NOTA: No filtramos por fecha de vencimiento aquí para permitir detectar vencidos.
+
+                // Calcular días sin vender si no hay fecha
+                if (!record.LastSaleDate.HasValue && record.SalesLast30Days == 0)
+                {
+                    record.LastSaleDate = record.EntryDate.AddDays(-1); // Nunca se vendió
+                }
+
+                records.Add(record);
+            }
+
+            return records;
         }
 
         private class LotMap : ClassMap<InventoryLot>
